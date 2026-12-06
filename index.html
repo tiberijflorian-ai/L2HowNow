@@ -138,7 +138,7 @@ ic60:[["Validátor a hlava",/validator|head module|bnf/i],["Escrow a kazeta",/es
 const curG={};
 function grpOf(k,it){const g=GRP[k];if(!g)return"";const t=it.name+" "+it.pn;for(const[n,r]of g)if(r.test(t))return n;return"Ostatní";}
 function inGrp(k,it){return!curG[k]||grpOf(k,it)===curG[k];}
-function gbar(k){const e=document.getElementById("gb");if(!e)return;e.innerHTML=curG[k]?`<button class="gchip" id="gx">${esc(curG[k])} ✕</button>`:"";const x=document.getElementById("gx");if(x)x.onclick=()=>{curG[k]="";fillParts(k)};}
+function gbar(k){const e=document.getElementById("gb");if(!e)return;if(!GRP[k]){e.innerHTML="";return}e.innerHTML=`<button class="gchip" id="gx">${curG[k]?esc(curG[k]):"Všechny díly"} ▾</button>`;document.getElementById("gx").onclick=ev=>{if(gm){closeGm();return}openGm(ev.currentTarget,k)};}
 let gm=null;
 function closeGm(){if(gm){gm.remove();gm=null}}
 function openGm(btn,k){closeGm();const its=PARTS[k].items,cnt={};its.forEach(it=>{const g=grpOf(k,it);cnt[g]=(cnt[g]||0)+1});
@@ -148,14 +148,36 @@ function openGm(btn,k){closeGm();const its=PARTS[k].items,cnt={};its.forEach(it=
  const r=btn.getBoundingClientRect();gm.style.left=Math.max(8,Math.min(r.left,innerWidth-230))+"px";gm.style.top=(r.bottom+6)+"px";
  gm.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;curG[k]=b.dataset.g;closeGm();if(curTab===k)fillParts(k);else showTab(k);};
  document.body.appendChild(gm);}
-document.addEventListener("click",ev=>{if(gm&&!ev.target.closest(".gmenu")&&!ev.target.closest("#tabs button"))closeGm()});
+document.addEventListener("click",ev=>{if(gm&&!ev.target.closest(".gmenu")&&!ev.target.closest("#tabs button")&&!ev.target.closest(".gchip"))closeGm()});
 window.addEventListener("scroll",closeGm,{passive:true});
-setTimeout(()=>{["ic65","ic60"].forEach(k=>{const b=document.querySelector(`#tabs button[data-k="${k}"]`);if(!b)return;b.innerHTML+=" ▾";b.onclick=()=>{if(gm){closeGm();return}if(curTab!==k)showTab(k);openGm(b,k)};});},0);
 const gs=document.createElement("style");gs.textContent=`.gmenu{position:fixed;z-index:50;min-width:210px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:6px;display:flex;flex-direction:column;gap:2px}.gmenu button{display:flex;justify-content:space-between;gap:16px;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;padding:9px 12px;border-radius:8px;cursor:pointer;text-align:left}.gmenu button:hover{background:var(--acc);color:var(--acc-fg)}.gmenu span{opacity:.6;font-size:12px}.gchip{border:1px solid var(--chipb);background:var(--chip);color:var(--fg);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:8px}`;document.head.appendChild(gs);
 
 const models=[...new Set(DB.map(d=>d.model))];let sel=new Set(models);
 document.getElementById("fm").innerHTML=models.map(m=>`<label><input type=checkbox checked data-m="${m}" style="width:auto;margin:0 4px 0 0">${m}</label>`).join("");
 document.querySelectorAll("[data-m]").forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.m):sel.delete(c.dataset.m);run()});
+/*DEV-SELECT*/
+const DEVS=[["iCash 30 / B10","iCash 30 / B10","ic30"],["iCash 15E","iCash 15E","ic15"],["iCash 60","iCash 60","ic60"],["iCash 65","iCash 65","ic65"],["SCO hybrid ND",null,"sco"],["RVM9020 láhvomat",null,"rvm9020"]];
+let curDev=null;
+function setDev(i){const t=document.getElementById("tabs"),db=t.querySelector("#devb"),pb=t.querySelector("#partb");
+ curDev=i===null?null:DEVS[i];db.firstChild.nodeValue=(curDev?curDev[0]:"Všechna zařízení")+" ";
+ sel=new Set(curDev&&curDev[1]?[curDev[1]]:models);
+ pb.hidden=!curDev;if(curDev)pb.dataset.k=curDev[2];
+ if(curDev&&(curDev[1]===null||curTab!=="zavady")){curTab==curDev[2]?(curDev[2]==="rvm9020"?0:fillParts(curDev[2])):showTab(curDev[2]);}
+ else if(curTab==="zavady")run();}
+function openDm(btn){closeGm();gm=document.createElement("div");gm.className="gmenu";
+ gm.innerHTML=`<button data-i="">Všechna zařízení</button>`+DEVS.map((d,i)=>`<button data-i="${i}">${d[0]}</button>`).join("");
+ const r=btn.getBoundingClientRect();gm.style.left=Math.max(8,Math.min(r.left,innerWidth-230))+"px";gm.style.top=(r.bottom+6)+"px";
+ gm.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;closeGm();setDev(b.dataset.i===""?null:+b.dataset.i)};
+ document.body.appendChild(gm);}
+setTimeout(()=>{const t=document.getElementById("tabs");
+ t.innerHTML=`<button data-k="zavady">🔎 Závady</button><button id="devb">Všechna zařízení <i>▾</i></button><button id="partb" hidden data-k="">📦 Díly</button>`;
+ t.querySelectorAll("button[data-k]").forEach(b=>b.onclick=()=>showTab(b.dataset.k));
+ document.getElementById("devb").onclick=e=>{if(gm){closeGm();return}openDm(e.currentTarget)};
+ document.getElementById("fm").style.display="none";
+ const di=DEVS.findIndex(d=>d[2]===curTab);if(di>=0)setDev(di);
+ document.querySelectorAll("#tabs button[data-k]").forEach(b=>b.classList.toggle("on",b.dataset.k===curTab));},0);
+const ds=document.createElement("style");ds.textContent="#devb{border-style:dashed!important}#devb i{font-style:normal;opacity:.7}";document.head.appendChild(ds);
+
 const H=DB.map(d=>{const h=norm([d.code,d.codes.join(" "),d.title,d.causes.join(" "),d.remedies.join(" "),d.causes_cs.join(" "),d.remedies_cs.join(" "),(d.parts_cs||[]).join(" "),d.sensors.map(s=>s.id+" "+s.txt+" "+(s.num||"")).join(" "),d.smap.map(s=>s.code+" "+s.txt).join(" "),d.slabel||"",d.clean||""].join(" "));return h+" "+h.replace(/[_\s()]/g,"")});
 const PRI={chyba:0,navod:1,cidlo:2,proces:3};
 const L=a=>a.length?"<ul>"+a.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":"";
