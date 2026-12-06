@@ -132,6 +132,27 @@ const CSV60={"010": [["I6000010", "Notes remaining at BNF double-note sensor"]],
 DB.forEach(d=>{if(d.model==="iCash 60"&&d.type==="chyba"&&CSV60[d.code]){const c=CSV60[d.code];d.codes=[d.code].concat(c.map(x=>x[0]));d.note=(d.note?d.note+"  ":"")+"CSV: "+c.map(x=>x[0]+" – "+x[1]).join("; ");d.code=d.code+" · "+c.map(x=>x[0]).join(" / ")}});
 DB.forEach(d=>{if(d.model==="iCash 60"&&d.type==="chyba"&&(!d.unit||d.unit==="-")&&/CIS Type Validation/.test(d.title)){d.unit="D (CIS Type)";d.sensors=[{id:"Cílová jednotka D (CIS Type)",num:null,grp:"",txt:"viz kroužek na obrázku (obr. 7-45)"}]}});
 DB.push(...NEW60);
+/*MENU-TYP*/
+const GRP={ic65:[["Validátor",/validator|magnetick/i],["Třídění a výstup",/sorting|output|top cover belt/i],["Boxy a kryty",/overflow|collection|hopper cover|01750349535|bez popisu/i],["Hoppery a senzory",/hopper czk|hoppery/i],["Vstup mincí",/coin entry/i]],
+ic60:[["Validátor a hlava",/validator|head module|bnf/i],["Escrow a kazeta",/escrow|cashbox(?! *\()|^IC60 MRX Cashbox/i],["Recyklátor",/recycler/i],["Rám a transport",/frame/i]]};
+const curG={};
+function grpOf(k,it){const g=GRP[k];if(!g)return"";const t=it.name+" "+it.pn;for(const[n,r]of g)if(r.test(t))return n;return"Ostatní";}
+function inGrp(k,it){return!curG[k]||grpOf(k,it)===curG[k];}
+function gbar(k){const e=document.getElementById("gb");if(!e)return;e.innerHTML=curG[k]?`<button class="gchip" id="gx">${esc(curG[k])} ✕</button>`:"";const x=document.getElementById("gx");if(x)x.onclick=()=>{curG[k]="";fillParts(k)};}
+let gm=null;
+function closeGm(){if(gm){gm.remove();gm=null}}
+function openGm(btn,k){closeGm();const its=PARTS[k].items,cnt={};its.forEach(it=>{const g=grpOf(k,it);cnt[g]=(cnt[g]||0)+1});
+ const names=GRP[k].map(x=>x[0]).concat(cnt["Ostatní"]?["Ostatní"]:[]);
+ gm=document.createElement("div");gm.className="gmenu";
+ gm.innerHTML=`<button data-g="">Všechny díly <span>${its.length}</span></button>`+names.filter(n=>cnt[n]).map(n=>`<button data-g="${n}">${n} <span>${cnt[n]}</span></button>`).join("");
+ const r=btn.getBoundingClientRect();gm.style.left=Math.max(8,Math.min(r.left,innerWidth-230))+"px";gm.style.top=(r.bottom+6)+"px";
+ gm.onclick=ev=>{const b=ev.target.closest("button");if(!b)return;curG[k]=b.dataset.g;closeGm();if(curTab===k)fillParts(k);else showTab(k);};
+ document.body.appendChild(gm);}
+document.addEventListener("click",ev=>{if(gm&&!ev.target.closest(".gmenu")&&!ev.target.closest("#tabs button"))closeGm()});
+window.addEventListener("scroll",closeGm,{passive:true});
+setTimeout(()=>{["ic65","ic60"].forEach(k=>{const b=document.querySelector(`#tabs button[data-k="${k}"]`);if(!b)return;b.innerHTML+=" ▾";b.onclick=()=>{if(gm){closeGm();return}if(curTab!==k)showTab(k);openGm(b,k)};});},0);
+const gs=document.createElement("style");gs.textContent=`.gmenu{position:fixed;z-index:50;min-width:210px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:6px;display:flex;flex-direction:column;gap:2px}.gmenu button{display:flex;justify-content:space-between;gap:16px;border:0;background:transparent;color:inherit;font:inherit;font-size:14px;padding:9px 12px;border-radius:8px;cursor:pointer;text-align:left}.gmenu button:hover{background:var(--acc);color:var(--acc-fg)}.gmenu span{opacity:.6;font-size:12px}.gchip{border:1px solid var(--chipb);background:var(--chip);color:var(--fg);border-radius:99px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:8px}`;document.head.appendChild(gs);
+
 const models=[...new Set(DB.map(d=>d.model))];let sel=new Set(models);
 document.getElementById("fm").innerHTML=models.map(m=>`<label><input type=checkbox checked data-m="${m}" style="width:auto;margin:0 4px 0 0">${m}</label>`).join("");
 document.querySelectorAll("[data-m]").forEach(c=>c.onchange=()=>{c.checked?sel.add(c.dataset.m):sel.delete(c.dataset.m);run()});
@@ -212,18 +233,18 @@ function pcard(it){let x=`<div class=c>${it.pn?`<span class=pn>${esc(it.pn)}</sp
   (it.imgs||[]).forEach(k=>{x+=`<div class=ph><img data-k="${k}"></div>`});return x+"</div>";}
 function fillParts(k){const f=norm(document.getElementById("pq").value.trim()).split(/\s+/).filter(Boolean);const P=PARTS[k];let o="";
   const ok=s=>{const n=norm(s);return f.every(t=>n.includes(t))};
-  if(P.items){const l=P.items.filter(it=>ok(it.name+" "+it.pn+" "+it.note));o=l.map(pcard).join("")||"<p>Nic nenalezeno.</p>";}
+  if(P.items){const l=P.items.filter(it=>inGrp(k,it)&&ok(it.name+" "+it.pn+" "+it.note));o=l.map(pcard).join("")||"<p>Nic nenalezeno.</p>";}
   else{const S=P.sco;const rows=S.rows.filter(r=>ok(r.join(" ")));
     o=`<div class=c><table class=tb><tr><th>Položka</th><th>Typ / model</th><th>Číslo dílu</th></tr>${rows.map(r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>").join("")}</table></div>`;
     const cb=S.cables.filter(ok);if(cb.length)o+=`<div class=c><b>Kabely na pos</b><ul>${cb.map(c=>"<li>"+esc(c)+"</li>").join("")}</ul></div>`;
     if(!f.length)S.imgs.forEach(([k2,cap])=>{o+=`<div class=c><span class=nm>${esc(cap)}</span><div class=ph><img data-k="${k2}"></div></div>`});}
-  document.getElementById("pl").innerHTML=o;drawAll();}
+  document.getElementById("pl").innerHTML=o;gbar(k);drawAll();}
 function showTab(k){if(!TABS.some(t=>t[0]===k))k="zavady";if(k===curTab)return;curTab=k;
   if(location.hash!=="#"+k)location.hash=k;
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.k===k));
   const f=k==="zavady";document.getElementById("findBar").style.display=f?"":"none";document.getElementById("r").style.display=f?"":"none";document.getElementById("pr").style.display=f?"none":"";
   document.getElementById("cnt").style.display=f?"":"none";
-  if(f)run();else if(k==="rvm9020")renderR9();else{document.getElementById("pr").innerHTML=`<h3 style="margin:4px 0 8px">${esc(PARTS[k].title)}</h3><input id="pq" placeholder="Filtr (název, číslo dílu)...">${"<div id=pl></div>"}`;
+  if(f)run();else if(k==="rvm9020")renderR9();else{document.getElementById("pr").innerHTML=`<h3 style="margin:4px 0 8px">${esc(PARTS[k].title)}</h3><div id=gb></div><input id="pq" placeholder="Filtr (název, číslo dílu)...">${"<div id=pl></div>"}`;
     document.getElementById("pq").oninput=()=>fillParts(k);fillParts(k);}
   window.scrollTo(0,0);}
 document.getElementById("tabs").innerHTML=TABS.map(t=>`<button data-k="${t[0]}">${t[1]}</button>`).join("");
