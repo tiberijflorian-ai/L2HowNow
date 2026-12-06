@@ -25,7 +25,50 @@ ul{margin:0;padding-left:20px}li{margin:1px 0}
 .nt{white-space:pre-line;color:#374151;margin-top:4px}.tb{border-collapse:collapse;width:100%;background:#fff}.tb td,.tb th{border:1px solid #d1d5db;padding:5px 8px;text-align:left;vertical-align:top}.tb th{background:#e5e7eb}
 #pq{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border-radius:6px;border:1px solid #d1d5db;margin-bottom:10px;background:#fff;color:#111}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .nt{color:#d1d5db}:root:not([data-theme="light"]) .tb{background:#1f2937}:root:not([data-theme="light"]) .tb td,:root:not([data-theme="light"]) .tb th{border-color:#374151}:root:not([data-theme="light"]) .tb th{background:#374151}}
-:root[data-theme="dark"] .nt{color:#d1d5db}:root[data-theme="dark"] .tb{background:#1f2937}</style></head><body>
+:root[data-theme="dark"] .nt{color:#d1d5db}:root[data-theme="dark"] .tb{background:#1f2937}</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@700&display=swap"><style id="ui2">/* UI v2 – servisní nástroj: tmavá lišta, kartičky s barevným pruhem závažnosti, pill záložky */
+:root{--bg:#eef0f3;--card:#fff;--fg:#14181f;--mut:#667085;--line:#e1e5ea;--bar:#161b22;--bar2:#222a35;--acc:#f59e0b;--acc-fg:#1a1200;--blue:#2f6fed;--chip:#fff3d1;--chipb:#f2d98a;--ok:#e8f7ef;--okb:#16a06a;--inf:#e9f0ff;--infb:#2f6fed;--sh:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1217;--card:#171d26;--fg:#e8ecf2;--mut:#98a2b3;--line:#27303c;--bar:#0a0d11;--bar2:#1a212b;--chip:#4a3510;--chipb:#7a5a1c;--ok:#0f2f24;--inf:#13264a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1217;--card:#171d26;--fg:#e8ecf2;--mut:#98a2b3;--line:#27303c;--bar:#0a0d11;--bar2:#1a212b;--chip:#4a3510;--chipb:#7a5a1c;--ok:#0f2f24;--inf:#13264a;color-scheme:dark}
+body{font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif!important;background:var(--bg)!important;color:var(--fg)!important;line-height:1.45;-webkit-font-smoothing:antialiased}
+header{background:var(--bar)!important;padding:14px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))!important;box-shadow:0 2px 12px rgba(0,0,0,.25);border-bottom:2px solid var(--acc)}
+body::before{background:var(--bar)!important}
+header>b{font-size:18px;letter-spacing:.2px;font-weight:700}
+header>b::first-letter{color:var(--acc)}
+#cnt{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:99px;background:var(--bar2);color:#aab4c3!important;font-size:12px}
+#tabs{gap:6px!important;margin-top:10px!important;overflow-x:auto;flex-wrap:nowrap!important;padding-bottom:2px;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{flex:none;background:var(--bar2)!important;color:#c4cdd9!important;border:1px solid #2c3644!important;border-radius:99px!important;padding:7px 14px!important;font-size:13.5px!important;font-weight:500;transition:.15s}
+#tabs button:hover{border-color:var(--acc)!important;color:#fff!important}
+#tabs button.on{background:var(--acc)!important;color:var(--acc-fg)!important;border-color:var(--acc)!important;font-weight:700}
+#q{background:var(--bar2)!important;color:#fff!important;border:1px solid #2c3644!important;border-radius:12px!important;padding:13px 16px!important;font-size:16px;margin-top:10px!important;outline:0}
+#q::placeholder{color:#7d8899}
+#q:focus{border-color:var(--acc)!important;box-shadow:0 0 0 3px rgba(245,158,11,.25)}
+.f{color:#c4cdd9}.f label{display:inline-flex;align-items:center;gap:5px;margin-right:14px;cursor:pointer}
+main{padding:16px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))!important;max-width:980px}
+.c{background:var(--card)!important;border:1px solid var(--line);border-radius:14px!important;padding:16px 18px!important;margin-bottom:14px!important;box-shadow:var(--sh)!important;position:relative;overflow:hidden}
+.c::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--acc)}
+.m{border-radius:6px!important;padding:2px 8px!important;font-weight:600;letter-spacing:.3px}
+.tp{background:var(--bg)!important;color:var(--mut)!important;border:1px solid var(--line);border-radius:6px!important;padding:1px 8px!important}
+.code{font-size:19px!important;font-weight:800;letter-spacing:.2px;font-variant-numeric:tabular-nums}
+.t{color:var(--fg)!important;margin:6px 0!important;font-size:15px}
+h4{margin:14px 0 4px!important;font-size:11px!important;letter-spacing:.9px;color:var(--mut)!important;font-weight:700}
+ul{padding-left:18px}li{margin:2px 0}
+.p,.pn{background:var(--chip)!important;color:var(--fg)!important;border:1px solid var(--chipb);border-radius:8px!important;padding:2px 9px!important;font-family:"JetBrains Mono",Consolas,monospace;font-weight:700;cursor:pointer;transition:.15s}
+.p:hover,.pn:hover{background:var(--acc)!important;color:var(--acc-fg)!important;border-color:var(--acc)}
+.cl{background:var(--ok)!important;border-left:4px solid var(--okb)!important;border-radius:8px!important;padding:8px 12px!important}
+.s{background:var(--inf)!important;border-left:4px solid var(--infb)!important;border-radius:8px!important;padding:8px 12px!important}
+.hl{background:rgba(245,158,11,.35)!important;border-radius:3px;padding:0 2px;color:inherit}
+.en{color:var(--mut)!important}.note{color:#c2710c!important}
+.ph img,.ph canvas{border:1px solid var(--line)!important;border-radius:10px!important;background:#fff}
+.cap{color:var(--mut)!important}
+.tb{background:var(--card)!important;border-radius:10px;overflow:hidden}.tb td,.tb th{border-color:var(--line)!important}.tb th{background:var(--bar2)!important;color:#c4cdd9;font-size:12px;letter-spacing:.5px;text-transform:uppercase}
+.nt{color:var(--fg)!important}
+#pq{background:var(--card)!important;color:var(--fg)!important;border:1px solid var(--line)!important;border-radius:12px!important;padding:12px 14px!important}
+#pq:focus{outline:0;border-color:var(--acc)!important;box-shadow:0 0 0 3px rgba(245,158,11,.25)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (max-width:520px){header>b{font-size:16px}.c{padding:14px!important}.code{font-size:17px!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
 <header><b>🔧 Databáze závad – iCash 30 / B10 a iCash 15E</b> <span class="en" id="cnt"></span>
 <div id="tabs"></div><div id="findBar"><input id="q" placeholder="Kód chyby nebo popis (např. 0103, E_D6, PSA2, zaseknutí, čidlo, vyčistit)..." autofocus>
 <div class="f" id="fm"></div></div></header><main><div id="r"></div><div id="pr" style="display:none"></div></main>
