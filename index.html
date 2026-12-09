@@ -11,11 +11,17 @@ button{font-size:16px;font-weight:700;padding:13px;border:0;border-radius:12px;b
 <script>
 // Šifrovaná aplikace app.enc (AES-GCM, PBKDF2). Vždy čerstvá verze přes revalidaci (ETag).
 var f=document.getElementById("f"),e=document.getElementById("e"),b=document.getElementById("b");
-f.addEventListener("submit",function(ev){ev.preventDefault();var pw=document.getElementById("p").value;b.disabled=true;b.textContent="Načítám…";e.textContent="";
-fetch("app.enc",{cache:"no-cache"}).then(function(r){if(!r.ok)throw new Error("net");return r.arrayBuffer()}).then(function(buf){
+var $=function(i){return document.getElementById(i)};
+function dl(){var r;return fetch("app.enc",{cache:"no-cache"}).then(function(x){if(!x.ok)throw new Error("net");r=x;var tot=+x.headers.get("content-length")||0;if(!x.body||!x.body.getReader)return x.arrayBuffer();
+ var rd=x.body.getReader(),ch=[],n=0;return(function pump(){return rd.read().then(function(o){if(o.done){var out=new Uint8Array(n),p=0;ch.forEach(function(c){out.set(c,p);p+=c.length});return out.buffer}
+  ch.push(o.value);n+=o.value.length;b.textContent="Stahuji… "+(n/1048576).toFixed(1)+(tot?" / "+(tot/1048576).toFixed(1):"")+" MB";return pump()})})()})}
+function gunzip(buf){if(window.DecompressionStream){var s=new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));return new Response(s).text()}
+ return new Promise(function(res,rej){var sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js";sc.onload=function(){try{res(pako.ungzip(new Uint8Array(buf),{to:"string"}))}catch(e){rej(e)}};sc.onerror=function(){rej(new Error("net"))};document.head.appendChild(sc)})}
+f.addEventListener("submit",function(ev){ev.preventDefault();var pw=$("p").value;b.disabled=true;b.textContent="Stahuji…";e.textContent="";
+dl().then(function(buf){b.textContent="Odemykám…";
  var d=new Uint8Array(buf),salt=d.slice(0,16),iv=d.slice(16,28),ct=d.slice(28),s=crypto.subtle;
  return s.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]).then(function(k){
   return s.deriveKey({name:"PBKDF2",salt:salt,iterations:600000,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["decrypt"])}).then(function(k){
-  return s.decrypt({name:"AES-GCM",iv:iv},k,ct)}).then(function(p){var t=new TextDecoder().decode(p);document.open();document.write(t);document.close()},function(){throw new Error("pw")});
-}).catch(function(x){b.disabled=false;b.textContent="Odemknout";e.textContent=x.message==="pw"?"Špatné heslo.":"Nelze načíst aplikaci. Zkontroluj připojení."});});
+  return s.decrypt({name:"AES-GCM",iv:iv},k,ct)}).then(function(p){b.textContent="Načítám aplikaci…";return gunzip(p)},function(){throw new Error("pw")});
+}).then(function(t){document.open();document.write(t);document.close()}).catch(function(x){b.disabled=false;b.textContent="Odemknout";e.textContent=x.message==="pw"?"Špatné heslo.":"Nelze načíst aplikaci. Zkontroluj připojení."});});
 </script></body></html>
