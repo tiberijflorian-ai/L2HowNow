@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Košilka plánovač</title>
+<meta name="claude:search" content="Nástroj na plánování zapojení switchů v racku prodejny. Z fotky patchpanelu nebo seznamu zásuvek rozloží zařízení na switche MDF a IDF, spočítá PoE a ne-PoE switche a vygeneruje Excel ve formátu košilky. Mřížky portů jako v rackové dokumentaci.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e9e9f2);--mut:light-dark(#5d5f6b,#9a9cb0);--acc:#1d2bd8;--accs:light-dark(#e8eaff,#1b1f4d);--line:light-dark(#d9dae2,#2a2c40);--poe:light-dark(#fff1c2,#4a3b08);--up:light-dark(#dbe9ff,#172a4d);--card:light-dark(#f6f6f9,#151628)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:34px;line-height:1.05;margin:0 0 6px}h2{font-size:20px;margin:0 0 10px}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;min-height:44px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.hero{background:var(--acc);color:#fff;margin:-20px -16px 18px;padding:26px 16px 22px}
+.hero h1{margin:0}.hero p{margin:6px 0 0;opacity:.85}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+.lbl{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:9px;min-height:48px;font-size:17px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.cnt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:16px}
+.st[hidden]{display:none}.st{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px}
+.st b{font-size:17px}.st small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.st div:last-child{display:flex;align-items:center;gap:6px}
+.st button{width:44px;padding:0;font-size:22px}
+.st input{width:64px;text-align:center;font-size:20px;font-weight:700;padding:6px}
+.foto{display:flex;flex-direction:column;align-items:center;gap:8px;border:2px dashed var(--line);border-radius:14px;padding:22px 14px;text-align:center;cursor:pointer;margin-top:16px}
+.foto:hover{border-color:var(--acc)}.foto b{font-size:18px;color:var(--acc)}.foto span{font-size:14px;color:var(--mut)}
+.foto input{position:absolute;opacity:0;width:1px;height:1px}
+.msg{color:var(--mut);font-size:14px;margin-top:10px;text-align:center}
+.act{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.act button{flex:1 1 180px;min-height:52px;font-size:17px}
+textarea{width:100%;min-height:220px;font:14px/1.45 ui-monospace,Menlo,monospace}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:10px}
+.set label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+details.card{padding:6px 18px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details[open]{padding-bottom:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+#chkbox{margin-top:16px}.chh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.chh button{min-height:36px;padding:0 12px;margin-left:6px;font-size:14px}
+#chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:6px}
+#chk label{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;cursor:pointer}
+#chk input{width:20px;height:20px;min-height:0;accent-color:var(--acc);flex:none}
+#chk b{font-size:14px}#chk span{font-size:13px;color:var(--mut)}
+#chk label.off{opacity:.5}#chk label.off b{text-decoration:line-through}
+</style>
+<div class="hero"><h1>Košilka plánovač</h1><p>Prodejna, IP rozsah a počty → rozložení switchů a Excel</p></div>
+
+<div class="card">
+ <p class="lbl">Lokalita</p>
+ <div class="seg"><button id="tM" aria-pressed="true">Jen MDF</button><button id="tMI" aria-pressed="false">MDF + IDF</button></div>
+ <input type="hidden" id="hidf" value="0">
+ <div class="set" style="margin-top:14px">
+  <label>Prodejna<input id="lok" placeholder="např. 0687 - Kolín"></label>
+  <label>IP rozsah switchů<input id="pre" placeholder="např. 10.228.187." inputmode="decimal"></label>
+ </div>
+ <div class="cnt">
+  <div class="st"><div><b>POS</b><small>+ PT = 2 zásuvky</small></div><div><button data-t="npos" data-d="-1" aria-label="Méně">−</button><input id="npos" type="number" min="0" value="0" inputmode="numeric" aria-label="POS"><button data-t="npos" data-d="1" aria-label="Více">+</button></div></div>
+  <div class="st"><div><b>SCO</b><small>+ PT = 2 zásuvky</small></div><div><button data-t="nsco" data-d="-1" aria-label="Méně">−</button><input id="nsco" type="number" min="0" value="0" inputmode="numeric" aria-label="SCO"><button data-t="nsco" data-d="1" aria-label="Více">+</button></div></div>
+  <div class="st" data-idf hidden><div><b>AP v IDF</b><small>číslují se od AP1</small></div><div><button data-t="apI" data-d="-1" aria-label="Méně">−</button><input id="apI" type="number" min="0" value="0" inputmode="numeric" aria-label="AP v IDF"><button data-t="apI" data-d="1" aria-label="Více">+</button></div></div>
+  <div class="st"><div><b id="lapM">AP</b><small id="sapM">číslují se od AP1</small></div><div><button data-t="apM" data-d="-1" aria-label="Méně">−</button><input id="apM" type="number" min="0" value="0" inputmode="numeric" aria-label="AP v MDF"><button data-t="apM" data-d="1" aria-label="Více">+</button></div></div>
+  <div class="st"><div><b>IP telefony</b><small>+ PBX, na PoE switch</small></div><div><button data-t="ntel" data-d="-1" aria-label="Méně">−</button><input id="ntel" type="number" min="0" value="0" inputmode="numeric" aria-label="IP telefony"><button data-t="ntel" data-d="1" aria-label="Více">+</button></div></div>
+  <div class="st" data-idf hidden><div><b>ER v IDF</b><small>číslují se od ER1</small></div><div><button data-t="erI" data-d="-1" aria-label="Méně">−</button><input id="erI" type="number" min="0" value="0" inputmode="numeric" aria-label="ER v IDF"><button data-t="erI" data-d="1" aria-label="Více">+</button></div></div>
+  <div class="st"><div><b id="lerM">ER</b><small id="serM">číslují se od ER1</small></div><div><button data-t="erM" data-d="-1" aria-label="Méně">−</button><input id="erM" type="number" min="0" value="0" inputmode="numeric" aria-label="ER v MDF"><button data-t="erM" data-d="1" aria-label="Více">+</button></div></div>
+ </div>
+ <div id="rackbox" hidden><p class="lbl" style="margin-top:18px">Fotka patchpanelu – rack</p>
+ <div class="seg" id="seg"><button id="sIDF" aria-pressed="true">IDF</button><button id="sMDF" aria-pressed="false">MDF</button></div></div>
+ <label class="foto" for="foto" style="margin-top:10px"><b>+ Přidat fotku patchpanelu</b><span id="fhint">Přečte zásuvky a zařízení do IDF</span><input type="file" id="foto" accept="image/*" multiple></label>
+ <div class="msg" id="fmsg"></div>
+ <div id="chkbox" hidden>
+  <div class="chh"><p class="lbl" style="margin:0">Které zásuvky se budou patchovat</p><span><button id="chA">Vše</button><button id="chN">Nic</button></span></div>
+  <div id="chk"></div>
+ </div>
+ <div class="act"><button class="pri" id="go">Naplánovat</button><button id="xl" hidden>Stáhnout Excel</button></div>
+</div>
+
+<details class="card">
+ <summary>Seznam zásuvek z fotek (úpravy)</summary>
+ <div class="msg" style="text-align:left;margin:0 0 8px">Řádek = <b>zásuvka; zařízení; MDF/IDF</b>. Řádek s # na začátku se nepatchuje. POS, SCO, jejich PT, AP, ER a IP telefony se doplní samy podle počtů nahoře – sem jen ostatní (telefony, PC, tisk, TV…).</div>
+ <textarea id="list" spellcheck="false"></textarea>
+ <div class="row"><button id="clr">Vymazat</button></div>
+</details>
+
+<details class="card">
+ <summary>Nastavení</summary>
+ <div class="set">
+  <label>Jádro 1 (primární)<input id="c1" type="number" value="253"></label>
+  <label>Jádro 2 (záložní)<input id="c2" type="number" value="252"></label>
+  <label>První MDF switch<input id="mst" type="number" value="196"></label>
+  <label>První IDF switch<input id="ist" type="number" value="200"></label>
+  <label>MDF switche – vlastní IP (čárkou)<input id="mlist" placeholder="např. 196, 197"></label>
+  <label>IDF switche – vlastní IP (čárkou)<input id="ilist" placeholder="např. 200, 201, 202"></label>
+  <label>SCO číslovat od<input id="sco0" type="number" value="101"></label>
+  <label>Rezerva volných portů na switch<input id="res" type="number" min="0" max="10" value="2"></label>
+  <label style="grid-column:1/-1">Claude API klíč – jen pro čtení fotky mimo Claude (zůstane v tomhle telefonu)<input id="apikey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+  <label style="grid-column:1/-1">PoE zařízení (klíčová slova)<input id="kw" value="AP, ER, IP TEL, TELEFON, PCK, TABLET, PSS"></label>
+ </div>
+</details>
+
+<style>
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:22px 0 10px}
+.sum div{background:var(--accs);border-radius:14px;padding:14px 16px}
+.sum b{display:block;font-size:40px;line-height:1.05;color:var(--acc)}
+.sum span{font-size:14px;color:var(--mut)}
+.warn{border-left:4px solid #d97706;background:var(--card);padding:10px 14px;border-radius:8px;margin:10px 0;font-size:14px}
+.warn li{margin:2px 0}
+.rack h2{font-size:24px;margin:26px 0 8px}
+.sw{margin:0 0 18px}
+.sw h3{font-size:16px;margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--line)}
+.tag.p{background:var(--poe)}
+table.g{border-collapse:collapse;font-size:13px;min-width:900px;width:100%;table-layout:fixed}
+.g td{border:1px solid var(--line);padding:3px 4px;height:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
+.g tr.n td{background:var(--card);font-weight:700;color:var(--mut)}
+.g tr.z td{color:var(--mut);font-size:12px}
+.g td.poe{background:var(--poe)}.g td.up{background:var(--up)}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.leg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+</style>
+<section id="out"></section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+{
+
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const U=s=>String(s).toUpperCase().replace(/\s+/g,' ').trim();
+const num=s=>{const m=String(s).match(/(\d+)/);return m?+m[1]:0};
+const byNum=(a,b)=>num(a.d)-num(b.d);
+const LET='A-Z0-9ÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ';
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+
+const ids=['list','lok','pre','c1','c2','mst','ist','mlist','ilist','kw','npos','nsco','sco0','apI','apM','erI','erM','hidf','ntel','res','apikey'];
+const isGen=d=>/^(POS|SCO|PT|AP|ER) ?\d/.test(U(d));const gk=d=>U(d).replace(/ /g,'');
+let rack='MDF';const hasI=()=>$('#hidf').value==='1';
+function save(){try{const o={};ids.forEach(i=>o[i]=$('#'+i).value);localStorage.setItem('kosilka2',JSON.stringify(o))}catch(e){}}
+function load(){let o=null;try{o=JSON.parse(localStorage.getItem('kosilka2')||'null')}catch(e){}
+ if(o)ids.forEach(i=>{if(o[i]!=null)$('#'+i).value=o[i]});}
+load();
+
+function parse(t){return t.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).map(l=>{const p=l.split(';').map(x=>x.trim());
+ return{z:p[0]||'',d:p[1]||p[0]||'',r:/^M/i.test(p[2]||'')?'MDF':'IDF'}}).filter(x=>x.d)}
+
+function poeTest(kw){const res=kw.split(',').map(k=>U(k)).filter(Boolean).map(k=>new RegExp('(^|[^'+LET+'])'+reEsc(k)));
+ return d=>/ÚSTŘEDNA|USTREDNA|PBX/.test(U(d))||res.some(r=>r.test(U(d)))}
+
+function kind(d){const u=U(d);
+ if(/^AP ?\d/.test(u))return'AP';if(/^ER ?\d/.test(u))return'ER';
+ if(/^POS ?\d/.test(u))return'POS';if(/^SCO ?\d/.test(u))return'SCO';
+ if(/^POS\b/.test(u))return'POSX';if(/^PT\b/.test(u))return'PT';
+ if(/^ATTENDANT/.test(u))return'ATT';if(/^PC\b/.test(u))return'PC';if(/^TISK\b/.test(u))return'TISK';
+ return'OTHER'}
+const key=d=>U(d).replace(/^(POS|SCO|PT|PC|TISK)\s*/,'');
+
+const CORE={'253':{10:['CUPS','UPS1'],11:['EPS',''],13:['FG Primary','x'],19:['NAS','X'],20:['DRAC','X'],21:['Server 1','X'],24:['ROUTER Primar','X']},
+ '252':{13:['FG Secondary','x'],16:['ROUTER BackUp','X'],22:['Server 2','X']}};
+
+function plan(list,cfg){
+ const W=[],isPoe=cfg.isPoe;
+ const mk=(n,poe,core)=>({n:String(n),poe,core,ports:{}});
+ const put=(s,p,x)=>{s.ports[p]={d:x.d,z:x.z}};
+ const free=(s,max=22)=>{const f=[];for(let p=1;p<=max;p++)if(!s.ports[p])f.push(p);return f};
+ const c253=mk(253,1,1),c252=mk(252,1,1);
+ for(const c of [c253,c252])for(const[p,v]of Object.entries(CORE[c.n]))c.ports[p]={d:v[0],z:v[1],fix:1};
+ const pckI=list.findIndex(x=>/^PCK/.test(U(x.d)));
+ if(pckI>=0){const x=list[pckI];c253.ports[8]={d:x.d,z:x.z,fix:1};list=list.filter((_,i)=>i!==pckI)}else c253.ports[8]={d:'PCK',z:'',fix:1};
+ const mdf=list.filter(x=>x.r==='MDF'),idf=list.filter(x=>x.r==='IDF');
+
+ const RES=Math.max(0,Math.min(10,cfg.res)),CAP=22-RES,MC=Math.floor(CAP/2);
+ function access(items){
+ if(!items.length)return[];
+ const isTel=x=>/IP ?TEL|TELEFON/.test(U(x.d)),isPbx=x=>/ÚSTŘEDNA|USTREDNA|PBX/.test(U(x.d));
+ const P=items.filter(x=>isPoe(x.d));
+ if(P.some(isTel)&&!P.some(isPbx))P.push({d:'PBX',z:''});
+ const cashK=['POS','POSX','SCO','PT','ATT','PC','TISK'];
+ const C=items.filter(x=>!isPoe(x.d)&&cashK.includes(kind(x.d)));
+ const O=items.filter(x=>!isPoe(x.d)&&!cashK.includes(kind(x.d)));
+ // páry pokladen
+ const pt=new Map(),ts=new Map(),units=[];
+ C.filter(x=>kind(x.d)==='PT').forEach(x=>pt.set(key(x.d),x));
+ C.filter(x=>kind(x.d)==='TISK').forEach(x=>ts.set(key(x.d),x));
+ const take=(m,k)=>{const v=m.get(k);m.delete(k);return v||null};
+ const pos=C.filter(x=>kind(x.d)==='POS').sort(byNum),sco=C.filter(x=>kind(x.d)==='SCO').sort(byNum);
+ pos.forEach(x=>{const b=take(pt,key(x.d));if(!b)W.push(x.d+': chybí PT '+key(x.d));units.push({c:1,t:x,b,g:'POS'})});
+ sco.forEach(x=>{const b=take(pt,key(x.d));if(!b)W.push(x.d+': chybí PT '+key(x.d));units.push({c:3,t:x,b,g:'SCO'})});
+ C.filter(x=>kind(x.d)==='POSX').forEach(x=>units.push({c:2,t:x,b:take(pt,key(x.d))}));
+ C.filter(x=>kind(x.d)==='ATT').forEach(x=>units.push({c:2,t:x,b:null}));
+ const lone=[];
+ C.filter(x=>kind(x.d)==='PC').forEach(x=>{const b=take(ts,key(x.d));if(b)units.push({c:0,t:x,b});else lone.push(x)});
+ const base=x=>key(x.d).replace(/\s*\d+$/,'');
+ while(lone.length){const a=lone.shift();const j=lone.findIndex(y=>base(y)===base(a));units.push({c:0,t:a,b:j>=0?lone.splice(j,1)[0]:null})}
+ const sg=[...pt.values(),...ts.values()];[...pt.values()].forEach(x=>W.push(x.d+': nemá pár (POS/SCO), dáno samostatně.'));
+ sg.push(...O);
+ const pu=units;
+ const cash=pos.length+sco.length,minC=pu.length?(cash>=2?2:1):0;
+ const hasAP=P.some(x=>kind(x.d)==='AP');
+ const isC=u=>u.c>=1&&u.c<=3;
+ const ord=i=>{const o=[],e=[];for(let p=1;p<=22;p++)(p%2?o:e).push(p);return i%2?e.concat(o):o.concat(e)};
+ const used=s=>22-free(s).length;
+ function tryN(N,kP,wide){
+  const S=[];for(let i=0;i<N;i++)S.push(mk('',i<kP?1:0,0));
+  const poe=S.slice(0,kP),non=S.slice(kP);
+  const T=wide?non.concat(poe):non.length>=minC?non:non.concat(poe.slice(0,minC-non.length));
+  const G=T.map(s=>({s,u:[]}));
+  if(pu.length){
+   pu.filter(u=>u.g==='POS').forEach((u,i)=>G[i%G.length].u.push(u));
+   const off=pos.length%G.length;
+   pu.filter(u=>u.g==='SCO').forEach((u,i)=>G[(i+off)%G.length].u.push(u));
+   pu.filter(u=>!u.g).forEach(u=>G.slice().sort((a,b)=>a.u.length-b.u.length)[0].u.push(u));
+  }
+  for(const g of G){if(g.u.length>MC||g.u.filter(isC).length>MC-2||2*g.u.length>CAP)return'room';
+   g.u.sort((a,b)=>a.c-b.c);const fc=[1,2];let col=3;
+   const pl=(cc,u)=>{put(g.s,2*cc-1,u.t);if(u.b)put(g.s,2*cc,u.b)};
+   g.u.filter(isC).forEach(u=>pl(col++,u));g.u.filter(u=>!isC(u)).forEach(u=>pl(fc.length?fc.shift():col++,u))}
+  // PoE zařízení jen na PoE switche
+  const putP=(i,x)=>{let j=i;if(used(poe[j])>=CAP)j=poe.map((s,k)=>[k,used(s)]).sort((a,b)=>a[1]-b[1])[0][0];
+   if(used(poe[j])>=CAP)return false;put(poe[j],ord(j).find(p=>!poe[j].ports[p]),x);return true};
+  if(P.length&&!kP)return'poe';
+  for(const x of P.filter(x=>kind(x.d)==='AP').sort(byNum))if(!putP((num(x.d)+kP-1)%kP,x))return'poe';
+  let e=0;for(const x of P.filter(x=>kind(x.d)==='ER').sort(byNum))if(!putP(e++%kP,x))return'poe';
+  const rest=P.filter(x=>!['AP','ER'].includes(kind(x.d)));
+  const tel=rest.filter(x=>isTel(x)||isPbx(x)),oth=rest.filter(x=>!isTel(x)&&!isPbx(x));
+  let tj=kP?poe.map((s,k)=>[k,used(s)]).sort((a,b)=>a[1]-b[1])[0][0]:0;
+  for(const x of tel){if(used(poe[tj])>=CAP)tj=poe.map((s,k)=>[k,used(s)]).sort((a,b)=>a[1]-b[1])[0][0];if(!putP(tj,x))return'poe'}
+  for(const x of oth)if(!putP(poe.map((s,k)=>[k,used(s)]).sort((a,b)=>a[1]-b[1])[0][0],x))return'poe';
+  for(const x of sg){const s=S.filter(s=>used(s)<CAP).sort((a,b)=>used(a)-used(b))[0];if(!s)return'room';put(s,free(s)[0],x)}
+  return S;
+ }
+ let kP=P.length?Math.max(Math.ceil(P.length/CAP),hasAP?2:1):0;
+ let N=Math.max(kP,Math.ceil((P.length+pu.reduce((a,u)=>a+(u.b?2:1),0)+sg.length)/CAP),kP+(minC&&kP?0:minC),1);
+ for(let t=0;t<40;t++){let r=tryN(N,kP,false);if(r==='room')r=tryN(N,kP,true);if(typeof r!=='string')return r;if(r==='poe'){kP++;if(kP>N)N=kP}else N++}
+ W.push('Nepodařilo se rozložit – zkontroluj seznam.');return[];
+}
+
+ // MDF: AP a ER na jádro
+ const sl={a3:[1,3,5,7,9],a2:[2,4,6,8,10],e3:[15,17],e2:[18,14,20]},over=[];
+ mdf.filter(x=>kind(x.d)==='AP').sort(byNum).forEach(x=>{const odd=num(x.d)%2===1;const s=odd?sl.a3:sl.a2;
+  if(s.length)put(odd?c253:c252,s.shift(),x);else over.push(x)});
+ mdf.filter(x=>kind(x.d)==='ER').sort(byNum).forEach((x,i)=>{let a=i%2===0;if(!(a?sl.e3:sl.e2).length)a=!a;const s=a?sl.e3:sl.e2;
+  if(s.length)put(a?c253:c252,s.shift(),x);else over.push(x)});
+ if(over.length)W.push('Na jádře 253/252 už nebylo místo pro: '+over.map(x=>x.d).join(', ')+' → dáno na MDF PoE switch.');
+ const mRest=mdf.filter(x=>!['AP','ER'].includes(kind(x.d))).concat(over);
+
+ c253.n=String(cfg.c1);c252.n=String(cfg.c2);
+ const ipOf=(lst,st,i)=>lst[i]!=null?lst[i]:String(st+i);
+ const mAll=access(mRest);mAll.forEach((s,i)=>s.n=ipOf(cfg.ml,cfg.mst,i));
+ if(cfg.ml.length&&cfg.ml.length<mAll.length)W.push('MDF: zadal jsi míň IP ('+cfg.ml.length+') než je potřeba switchů ('+mAll.length+'), zbytek dopočítán.');
+
+ const iAll=access(idf);iAll.forEach((s,i)=>s.n=ipOf(cfg.il,cfg.ist,i));
+ if(cfg.il.length&&cfg.il.length<iAll.length)W.push('IDF: zadal jsi míň IP ('+cfg.il.length+') než je potřeba switchů ('+iAll.length+'), zbytek dopočítán.');
+
+ // propoje
+ const link=(a,pa,b,pb)=>{a.ports[pa]={d:'Switch '+b.n,z:'Port '+pb,up:1};b.ports[pb]={d:'Switch '+a.n,z:'Port '+pa,up:1}};
+ const fib=(a,pa,la,b,pb,lb)=>{a.ports[pa]={d:la,z:'SW'+b.n+'/P'+pb,up:1};b.ports[pb]={d:lb,z:'SW'+a.n+'/P'+pa,up:1}};
+ link(c253,23,c252,23);
+ if(mAll.length){link(c253,12,mAll[0],24);for(let i=0;i+1<mAll.length;i++)link(mAll[i],23,mAll[i+1],24);link(mAll[mAll.length-1],23,c252,12)}
+ if(iAll.length){fib(c253,28,'Optika IDF 1',iAll[0],28,'Optika MDF 1');
+  for(let i=0;i+1<iAll.length;i++)link(iAll[i],24,iAll[i+1],23);
+  const L=iAll[iAll.length-1];fib(c252,28,'Optika IDF 2',L,iAll.length>1?28:27,'Optika MDF 2')}
+ for(const s of [...mAll,...iAll]){const fr=free(s).length;if(fr<RES)W.push('Switch '+s.n+': zbývá jen '+fr+' volných portů (chceš rezervu '+RES+').')}
+ for(const s of [...mAll,...iAll])if(Object.keys(s.ports).some(p=>p<=22&&s.ports[p]&&!s.ports[p].up&&!s.poe&&isPoe(s.ports[p].d)))W.push('Switch '+s.n+': PoE zařízení na ne-PoE switchi!');
+ return{racks:[{name:'MDF',sws:[c253,c252,...mAll]},{name:'IDF',sws:iAll}],W};
+}
+
+function drawChk(){
+ const ls=$('#list').value.split('\n'),rows=[];
+ ls.forEach((l,i)=>{const t=l.trim();if(!t)return;const off=t.startsWith('#');const p=t.replace(/^#\s*/,'').split(';').map(x=>x.trim());
+  rows.push(`<label class="${off?'off':''}"><input type="checkbox" data-i="${i}" ${off?'':'checked'}><div><b>${esc(p[1]||p[0])}</b><br><span>${esc(p[0])}${p[2]?' · '+esc(p[2]):''}</span></div></label>`)});
+ $('#chk').innerHTML=rows.join('');$('#chkbox').hidden=!rows.length;
+}
+function setLine(i,on){const ls=$('#list').value.split('\n');const t=ls[i].trim().replace(/^#\s*/,'');ls[i]=on?t:'# '+t;$('#list').value=ls.join('\n');save()}
+let last=null;
+function build(){
+ const HI=hasI(),R0=HI?'IDF':'MDF';
+ const raw=parse($('#list').value).map(x=>HI?x:{...x,r:'MDF'}),by=new Map();
+ raw.forEach(x=>{if(isGen(x.d))by.set(gk(x.d),x)});
+ const rest=raw.filter(x=>!isGen(x.d)),gen=[];
+ const np=Math.max(0,+$('#npos').value||0),ns=Math.max(0,+$('#nsco').value||0),s0=+$('#sco0').value||101;
+ const g=(d,r=R0)=>{const k=gk(d),f=by.get(k);by.delete(k);gen.push({z:f?f.z:'',d,r})};
+ const n=id=>Math.max(0,+$('#'+id).value||0);
+ for(let i=1;i<=np;i++){g('POS '+i);g('PT '+i)}
+ for(let i=0;i<ns;i++){g('SCO '+(s0+i));g('PT '+(s0+i))}
+ const aI=HI?n('apI'):0,aM=n('apM'),eI=HI?n('erI'):0,eM=n('erM');
+ for(let i=1;i<=aI+aM;i++)g('AP'+i,i<=aI?'IDF':'MDF');
+ for(let i=1;i<=eI+eM;i++)g('ER'+i,i<=eI?'IDF':'MDF');
+ const have=raw.filter(x=>/IP ?TEL|TELEFON/.test(U(x.d))).length;
+ for(let i=have+1;i<=n('ntel');i++)gen.push({z:'',d:'IP Tel '+i,r:R0});
+ return gen.concat(rest,[...by.values()]);
+}
+const ipl=v=>v.split(/[,;\s]+/).map(x=>x.trim().split('.').pop()).filter(Boolean);
+function cfg(){return{isPoe:poeTest($('#kw').value),mst:+$('#mst').value||196,ist:+$('#ist').value||200,
+ res:$('#res').value===''?2:+$('#res').value,c1:+$('#c1').value||253,c2:+$('#c2').value||252,ml:ipl($('#mlist').value),il:ipl($('#ilist').value)}}
+function render(){
+ save();
+ const list=build();const c=cfg();const r=plan(list,c);last={r,c};
+ const all=r.racks.flatMap(x=>x.sws),pc=all.filter(s=>s.poe).length,nc=all.length-pc,pre=$('#pre').value.trim()||'x.x.x.';
+ const accP=all.filter(s=>s.poe&&!s.core).length;
+ let h=`<div class="sum"><div><b>${all.length}</b><span>switchů celkem</span></div><div><b>${pc}</b><span>PoE (${accP} + jádro 2)</span></div><div><b>${nc}</b><span>bez PoE</span></div><div><b>${list.length}</b><span>datových zásuvek</span></div></div>`;
+ if(r.W.length)h+=`<div class="warn"><b>Zkontroluj:</b><ul>${r.W.map(w=>'<li>'+esc(w)+'</li>').join('')}</ul></div>`;
+ h+=`<div class="leg"><span><i style="background:var(--poe)"></i>PoE zařízení</span><span><i style="background:var(--up)"></i>propoj / optika</span></div>`;
+ for(const rk of r.racks){if(!rk.sws.length)continue;h+=`<div class="rack"><h2>${rk.name}</h2>`;
+  for(const s of rk.sws){const used=Object.keys(s.ports).filter(p=>p<=22).length;
+   h+=`<div class="sw"><h3>Switch ${esc(pre+s.n)} <span class="tag${s.poe?' p':''}">${s.poe?'PoE':'bez PoE'}</span><span class="tag">${s.core?'jádro':'volno '+(22-used)+' z 22'}</span></h3><div class="scroll"><table class="g">`;
+   for(const st of [1,2]){const ps=[];for(let p=st;p<=28;p+=2)ps.push(p);
+    h+=`<tr class="n">${ps.map(p=>'<td>'+p+'</td>').join('')}</tr>`;
+    h+=`<tr>${ps.map(p=>{const v=s.ports[p];if(!v)return'<td></td>';const cl=v.up?'up':(!v.fix&&c.isPoe(v.d)?'poe':'');return`<td class="${cl}" title="${esc(v.d)}">${esc(v.d)}</td>`}).join('')}</tr>`;
+    h+=`<tr class="z">${ps.map(p=>'<td>'+esc(s.ports[p]?.z||'')+'</td>').join('')}</tr>`}
+   h+='</table></div></div>'}
+  h+='</div>'}
+ $('#out').innerHTML=h;$('#xl').hidden=false;
+}
+
+async function excel(){
+ if(!last)return;if(!$('#pre').value.trim()){$('#fmsg').textContent='Pro Excel zadej IP rozsah switchů.';$('#pre').focus();return}const{r,c}=last;const pre=$('#pre').value,lok=$('#lok').value;
+ if(!window.ExcelJS){$('#fmsg').textContent='Excel knihovna se nenačetla.';return}
+ const wb=new ExcelJS.Workbook();
+ const M={style:'medium'},F={name:'Calibri',size:11,bold:true},CC={horizontal:'center',vertical:'center'},CW={...CC,wrapText:true};
+ const W={A:9.11,B:9.11,C:9.55,D:9.11,E:9.11,F:9.11,G:9.11,H:9.11,I:10,J:9.11,K:9.66,L:9.11,M:9.11,N:9.11,O:11.44,P:9.11};
+ for(const rk of r.racks){if(!rk.sws.length)continue;
+  const ws=wb.addWorksheet(rk.name,{pageSetup:{paperSize:9,orientation:'landscape',scale:80,fitToPage:false,horizontalCentered:true,
+   margins:{left:0.709,right:0.709,top:0.787,bottom:0.787,header:0.315,footer:0.315}}});
+  Object.entries(W).forEach(([k,w])=>ws.getColumn(k).width=w);
+  const cell=(r,c)=>{const x=ws.getCell(r,c);x.font=F;return x};
+  [['Zapojení Switche lokalita: '+lok],['Plán zapojení'],['Rozložení jednotlivých zařízení']].forEach((t,i)=>{const x=cell(i+1,8);x.value=t[0];x.alignment=CC});
+  ws.getRow(4).height=15;
+  let row=5;
+  rk.sws.forEach((s,si)=>{
+   const H=[15,15,15,15,36.75,18.6,15,15,36.75,21,15,15];
+   H.forEach((hh,k)=>ws.getRow(row+k).height=hh);
+   // rámeček bloku A..P
+   for(let k=0;k<12;k++){const a=cell(row+k,1),p=cell(row+k,16);a.border={left:M,...(k==0?{top:M}:{}),...(k==11?{bottom:M}:{})};p.border={right:M,...(k==0?{top:M}:{}),...(k==11?{bottom:M}:{})};
+    for(let c=2;c<=15;c++){const x=cell(row+k,c);if(k==0)x.border={top:M};if(k==11)x.border={bottom:M}}}
+   const t=cell(row+1,8);t.value='Switch '+pre+s.n;t.alignment=CC;
+   for(const[st,base] of [[1,row+3],[2,row+7]]){
+    for(let j=0;j<14;j++){const p=st+2*j,v=s.ports[p],c=j+2;
+     const n=cell(base,c);n.value=p;n.alignment=CC;n.border={top:M,left:M,right:M};
+     const d=cell(base+1,c);d.alignment=CW;d.border={top:M,left:M,right:M,bottom:M};
+     const z=cell(base+2,c);z.alignment=CC;z.border={left:M,right:M,bottom:M};
+     if(v){d.value=v.d;if(v.z)z.value=v.z}}}
+   row+=12;
+   if(si%2===1&&si<rk.sws.length-1){ws.getRow(row-1).addPageBreak()}else row+=3;
+  });
+  ws.pageSetup.printArea='A1:P'+(row-1);
+ }
+ const buf=await wb.xlsx.writeBuffer();
+ const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ const name=((lok.split(/\s|-/)[0]||'prodejna').replace(/[^\w]/g,''))+'_kosilka.xlsx';
+ const dl=window.claude?await window.claude.use('downloads'):null;
+ if(dl){try{await dl.save({filename:name,data:blob})}catch(e){$('#fmsg').textContent='Stažení zrušeno nebo selhalo: '+(e&&e.message||e)}return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+}
+
+// zmenší fotku (telefony fotí velké) a vrátí base64 JPEG
+function shrink(f){return new Promise((ok,ko)=>{const im=new Image();im.onload=()=>{const s=Math.min(1,2000/Math.max(im.width,im.height));
+ const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+ URL.revokeObjectURL(im.src);ok(c.toDataURL('image/jpeg',0.85).split(',')[1])};im.onerror=()=>ko(new Error('fotku nejde otevřít'));im.src=URL.createObjectURL(f)})}
+async function askPhoto(prompt,files){
+ const sample=window.claude?await window.claude.use('sample'):null;
+ if(sample){const res=await sample(prompt,{images:files,modelTier:'complex'});return res.text||''}
+ const key=$('#apikey').value.trim();
+ if(!key)throw new Error('mimo Claude je potřeba API klíč – zadej ho v Nastavení');
+ const imgs=[];for(const f of files)imgs.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await shrink(f)}});
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+  body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:4000,messages:[{role:'user',content:[...imgs,{type:'text',text:prompt}]}]})});
+ const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('chyba '+r.status));
+ return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+}
+async function readPhoto(){
+ const files=[...$('#foto').files];const m=$('#fmsg');
+ if(!files.length){m.textContent='Nejdřív vyber fotku.';return}
+ m.textContent='Čtu fotku…';
+ const prompt='Na fotce je patchpanel nebo popsaná zásuvková tabulka v racku prodejny. U každé obsazené / popsané zásuvky přečti označení zásuvky (např. 7.A, 12.B, AP3, 25B) a název zařízení, které na ní je (např. POS 3, PT 3, SCO 101, AP2, IP Tel. Info, PC Trezor). Když je tam jen označení bez zařízení, dej d stejné jako z. Nic si nevymýšlej, nečitelné vynech. Ke každé zásuvce přidej "p": true, pokud je v ní zastrčený patch kabel, jinak false. Vrať POUZE JSON pole ve tvaru [{"z":"7.A","d":"POS 2","p":true}], bez dalšího textu.';
+ try{const t=await askPhoto(prompt,files);const a=t.indexOf('['),b=t.lastIndexOf(']');const arr=JSON.parse(t.slice(a,b+1));
+  const lines=arr.filter(x=>x&&(x.d||x.z)).map(x=>`${x.p===false?'# ':''}${String(x.z||'').replace(/;/g,',')}; ${String(x.d||x.z).replace(/;/g,',')}; ${rack}`);
+  const cur=$('#list').value.trim();$('#list').value=(cur?cur+'\n':'')+lines.join('\n');
+  m.textContent='Přečteno '+lines.length+' zásuvek ('+rack+'). Odškrtni ty, které se nebudou patchovat, a stáhni Excel.';save();drawChk();render();
+ }catch(e){m.textContent=e&&e.code==='rate_limited'?'Moc pokusů, zkus za chvíli.':'Fotku se nepodařilo přečíst: '+(e&&e.message||e)}
+ finally{$('#foto').value=''}
+}
+
+$('#go').addEventListener('click',render);
+$('#xl').addEventListener('click',excel);
+$('#foto').addEventListener('change',readPhoto);
+function setRack(r){rack=r;$('#sIDF').setAttribute('aria-pressed',r==='IDF');$('#sMDF').setAttribute('aria-pressed',r==='MDF');
+ $('#fhint').textContent='Přečte AP, ER, telefony a ostatní zásuvky do '+r}
+$('#sIDF').addEventListener('click',()=>setRack('IDF'));
+function setLok(i){$('#hidf').value=i?'1':'0';$('#tM').setAttribute('aria-pressed',!i);$('#tMI').setAttribute('aria-pressed',i);
+ document.querySelectorAll('[data-idf]').forEach(e=>e.hidden=!i);$('#rackbox').hidden=!i;
+ $('#lapM').textContent=i?'AP v MDF':'AP';$('#sapM').textContent=i?'navazují za IDF':'číslují se od AP1';
+ $('#lerM').textContent=i?'ER v MDF':'ER';$('#serM').textContent=i?'navazují za IDF':'číslují se od ER1';
+ setRack(i?'IDF':'MDF');save();if(window._rdy)render()}
+$('#tM').addEventListener('click',()=>setLok(false));$('#tMI').addEventListener('click',()=>setLok(true));
+setLok(hasI());$('#sMDF').addEventListener('click',()=>setRack('MDF'));
+document.querySelectorAll('.st button').forEach(b=>b.addEventListener('click',()=>{const i=$('#'+b.dataset.t);i.value=Math.max(0,(+i.value||0)+ +b.dataset.d);save();render()}));
+['npos','nsco','apI','apM','erI','erM','ntel','pre','c1','c2','mst','ist','mlist','ilist','kw','sco0','res'].forEach(i=>$('#'+i).addEventListener('input',()=>render()));
+$('#clr').addEventListener('click',()=>{$('#list').value='';save();drawChk()});
+$('#list').addEventListener('input',()=>{drawChk();render()});
+$('#chk').addEventListener('change',e=>{const c=e.target;if(c.dataset.i==null)return;setLine(+c.dataset.i,c.checked);c.closest('label').classList.toggle('off',!c.checked);render()});
+const allChk=on=>{const ls=$('#list').value.split('\n');ls.forEach((l,i)=>{if(l.trim())setLine(i,on)});drawChk();render()};
+$('#chA').addEventListener('click',()=>allChk(true));$('#chN').addEventListener('click',()=>allChk(false));
+drawChk();
+ids.forEach(i=>$('#'+i).addEventListener('change',save));
+window._rdy=1;render();
+}
+</script>
+</body>
+</html>
